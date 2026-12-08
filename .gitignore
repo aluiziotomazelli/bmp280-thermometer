@@ -1,0 +1,66 @@
+# Build directories
+**/build/
+**/build_*/
+**/.cmake/
+**/compile_commands.json
+
+# ESP-IDF
+**/sdkconfig
+**/sdkconfig.old
+**/sdkconfig.defaults.old
+**/dependencies.lock
+**/managed_components/
+**/flash_app_args
+**/flash_project_args
+**/config/sdkconfig.json
+
+# Host test build artifacts
+**/host_test/**/build/
+**/host_test/**/.cache/
+**/host_test/**/coverage/
+**/coverage/**
+*.gcda
+*.gcno
+
+# Build artifacts
+dist/
+*.bak
+
+# IDE
+**/.vscode/
+**/.idea/
+**/.cache/
+**/*.swp
+**/*.swo
+*.code-workspace
+.clangd
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Secrets
+**/secrets.h
+**/secrets.hpp
+.env
+
+# Local logs
+*.log
+
+# Python
+**/__pycache__/
+*.pyc
+
+# Agents
+.agents/
+.gemini/
+.qwen/
+.codex/
+GEMINI.md
+AGENTS.md
+
+# Local notes
+**/todo/
+
+# External third-party downloaded source
+**/etl-src/
