@@ -7,6 +7,7 @@ Firmware independente para ESP32-C3 com:
 - Sensor BMP280 via I2C.
 - Display OLED SSD1306 128x64 via I2C.
 - Botão mecânico para alternar entre três telas: temperatura, pressão e combinada.
+- Histórico rolante de mín/máx (24 h, 7 d, 30 d, 1 ano) persistido em NVS.
 - ESP-IDF v6.0.2 em `/home/german/esp/esp-idf-v6.0.2`.
 - Sem submódulos: as HALs e o `display_gfx` são copiados para `components/` e mantidos neste repositório.
 
@@ -32,7 +33,8 @@ O objetivo é manter o domínio testável em host, isolar todo acesso a hardware
 | Touch | Não usar. ESP32-C3 não possui touch nativo |
 | Concorrência | Uma tarefa cooperativa de 20 ms; sem task por periférico |
 | Amostragem | Configurável via `SamplingConfig`; default 5 s |
-| Histórico 24 h | Ring buffer de 1440 buckets de 1 min com mín/máx por bucket |
+| Histórico | Janelas rolantes por período: 24 h (1 min × 1440), 7 d (1 h × 168), 30 d (1 h × 720) e 1 ano (1 dia × 365) |
+| Persistência do histórico | NVS incremental, um bucket finalizado por gravação; sem histórico por data |
 | Unidades | Temperatura em 0.01 °C (`int32_t`); pressão em Pa (`int32_t`) |
 | Float | Proibido no domínio e na formatação |
 | Erros | `esp_err_t`; sem exceções, sem RTTI |
@@ -52,9 +54,11 @@ No ESP32-C3, GPIO2, GPIO8 e GPIO9 participam do modo de boot. Usar GPIO8/GPIO9 p
 bmp-280-thermometer/
 ├── CMakeLists.txt
 ├── sdkconfig.defaults
+├── partitions.csv
 ├── docs/
 │   ├── architecture.md
-│   └── bmp280_blueprint.md
+│   ├── bmp280_blueprint.md
+│   └── history_blueprint.md
 ├── components/
 │   ├── idf_hals/
 │   │   ├── CMakeLists.txt
@@ -65,24 +69,28 @@ bmp-280-thermometer/
 │   │   │   │   ├── i_hal_i2c.hpp
 │   │   │   │   ├── i_hal_timer.hpp
 │   │   │   │   ├── i_hal_sys_rom.hpp
-│   │   │   │   └── i_hal_freertos.hpp
+│   │   │   │   ├── i_hal_freertos.hpp
+│   │   │   │   └── i_hal_nvs.hpp
 │   │   │   ├── mocks/
 │   │   │   │   ├── mock_hal_gpio.hpp
 │   │   │   │   ├── mock_hal_i2c.hpp
 │   │   │   │   ├── mock_hal_timer.hpp
 │   │   │   │   ├── mock_hal_sys_rom.hpp
-│   │   │   │   └── mock_hal_freertos.hpp
+│   │   │   │   ├── mock_hal_freertos.hpp
+│   │   │   │   └── mock_hal_nvs.hpp
 │   │   │   ├── hal_gpio.hpp
 │   │   │   ├── hal_i2c.hpp
 │   │   │   ├── hal_timer.hpp
 │   │   │   ├── hal_sys_rom.hpp
-│   │   │   └── hal_freertos.hpp
+│   │   │   ├── hal_freertos.hpp
+│   │   │   └── hal_nvs.hpp
 │   │   └── src/
 │   │       ├── hal_gpio.cpp
 │   │       ├── hal_i2c.cpp
 │   │       ├── hal_timer.cpp
 │   │       ├── hal_sys_rom.cpp
-│   │       └── hal_freertos.cpp
+│   │       ├── hal_freertos.cpp
+│   │       └── hal_nvs.cpp
 │   ├── bmp280/
 │   │   ├── CMakeLists.txt
 │   │   ├── README.md
@@ -94,10 +102,17 @@ bmp-280-thermometer/
 │   │   │   ├── bmp280_sensor.hpp
 │   │   │   ├── interfaces/i_bmp280_sensor.hpp
 │   │   │   └── mocks/mock_bmp280_sensor.hpp
-│   │   └── src/
-│   │       ├── bmp280_calibration.cpp
-│   │       ├── bmp280_compensator.cpp
-│   │       └── bmp280_sensor.cpp
+│   │   ├── src/
+│   │   │   ├── bmp280_calibration.cpp
+│   │   │   ├── bmp280_compensator.cpp
+│   │   │   └── bmp280_sensor.cpp
+│   │   └── test_apps/
+│   │       └── test_build/
+│   │           ├── CMakeLists.txt
+│   │           ├── sdkconfig.defaults
+│   │           └── main/
+│   │               ├── CMakeLists.txt
+│   │               └── main.cpp
 │   ├── display_gfx/             # copiado do smart-farm-hub e portado para IDF 6.0.2
 │   ├── button_input/
 │   │   ├── include/
@@ -126,8 +141,15 @@ bmp-280-thermometer/
 │       ├── include/
 │       │   ├── thermometer_app.hpp
 │       │   ├── sampling_config.hpp
-│       │   └── history_aggregator.hpp
+│       │   ├── history_types.hpp
+│       │   ├── rolling_extremes.hpp
+│       │   ├── history_aggregator.hpp
+│       │   ├── nvs_history_store.hpp
+│       │   ├── interfaces/i_history_store.hpp
+│       │   └── mocks/mock_history_store.hpp
 │       └── src/
+│           ├── history_aggregator.cpp
+│           └── nvs_history_store.cpp
 ├── host_test/
 │   ├── CMakeLists.txt
 │   ├── coverage_common.cmake
@@ -147,18 +169,18 @@ bmp-280-thermometer/
     └── composition_root.cpp
 ```
 
-Não há `test_apps/` neste repositório: ele é um projeto final de firmware, não um componente reutilizável. O build de target é o próprio projeto raiz.
+`components/bmp280/test_apps/test_build/` é o único `test_apps/` do repositório: valida compilação e link do componente no target ESP32-C3. O app final continua na raiz (`main/`); ainda não há `integration_public`.
 
 ## 4. Componentes e responsabilidades
 
 | Componente | Responsabilidade | Depende de |
 | :--- | :--- | :--- |
-| `idf_hals` | Interfaces, implementações e mocks de GPIO, I2C, timer, SysRom e FreeRTOS | IDF |
+| `idf_hals` | Interfaces, implementações e mocks de GPIO, I2C, timer, SysRom, FreeRTOS e NVS | IDF |
 | `display_gfx` | Driver SSD1306, framebuffer, fontes e `IGraphicsContext` | `esp_lcd` (não-Linux) |
 | `bmp280` | Calibração, compensação inteira, init/read via I2C; Bosch apenas como oráculo de teste | `idf_hals` |
 | `button_input` | FSM pura de debounce/clique e adaptador GPIO; polling | `idf_hals` |
 | `thermometer_ui` | Modos, formatação, renderização e controle de UI | `display_gfx` |
-| `thermometer_app` | Orquestração da tarefa, cadência, histórico e estado | `bmp280`, `button_input`, `thermometer_ui`, `idf_hals` |
+| `thermometer_app` | Orquestração da tarefa, cadência, histórico por período e persistência NVS | `bmp280`, `button_input`, `thermometer_ui`, `idf_hals` |
 | `main` | Composition root e `app_main` | todos os componentes concretos |
 
 ### Classes principais
@@ -177,7 +199,10 @@ Não há `test_apps/` neste repositório: ele é um projeto final de firmware, n
 | `CombinedScreenRenderer` | Layout combinado | ~95 |
 | `ScreenPresenter` | Seleciona renderer e faz flush | ~90 |
 | `UiController` | Modo, cadência e dirty flag | ~150 |
-| `HistoryAggregator` | Ring buffer de buckets de 1 min e mín/máx de 24 h | ~120 |
+| `RollingExtremes<N>` | Ring fixo de buckets com mín/máx e detecção de gap | ~180 |
+| `HistoryAggregator` | Compõe anéis de 24 h, 30 d e 1 ano e expõe períodos | ~150 |
+| `NvsHistoryStore` | Persiste buckets finalizados e recordes via `IHalNvs` | ~150 |
+| `HalNvs` | Wrapper de `nvs_flash`/`nvs` para a partição de histórico | ~100 |
 | `ThermometerApp` | Tarefa periódica e orquestração | ~220 |
 | `CompositionRoot` | Montagem das dependências | ~160 |
 
@@ -185,7 +210,7 @@ Não há `test_apps/` neste repositório: ele é um projeto final de firmware, n
 
 ### 5.1 Subconjunto copiado
 
-Status: concluído. O subconjunto foi portado do `smart-farm-hub/components/idf_hals` para `components/idf_hals` e validado no host (Linux) e no target (ESP32-C3).
+Status: o subconjunto original foi portado do `smart-farm-hub/components/idf_hals` para `components/idf_hals` e validado no host (Linux) e no target (ESP32-C3). A adição de NVS para o histórico está planejada.
 
 Itens presentes:
 
@@ -196,7 +221,11 @@ Itens presentes:
 - `i_hal_freertos.hpp` e `hal_freertos.*`
 - Mocks correspondentes
 
-Não copiados: touch, ADC, NVS, PCNT, SNTP, sleep, system time. Isso elimina dependências que não funcionam ou não são necessárias no C3.
+Previstos para o histórico:
+
+- `i_hal_nvs.hpp` e `hal_nvs.*` (target; host usa `MockHalNvs`)
+
+Não copiados: touch, ADC, PCNT, SNTP, sleep, system time. O NVS entra apenas como HAL de armazenamento do histórico; não há histórico por data nem dependência de relógio de parede.
 
 ### 5.2 Adaptações aplicadas no v6.0.2
 
@@ -221,6 +250,7 @@ Não copiados: touch, ADC, NVS, PCNT, SNTP, sleep, system time. Isso elimina dep
 | `ITimerHAL` | `get_time_us()` |
 | `ISysRomHAL` | `delay_us(uint32_t)` |
 | `IHalFreertos` | `task_create`, `task_delay`, `task_delete`, `task_get_stack_high_water_mark` |
+| `IHalNvs` | `init_partition`, `read_blob`, `write_blob`, `erase_key`, `erase_namespace`, `for_each` |
 
 Todas as interfaces usam `esp_err_t` e tipos simples. Nenhum header de hardware entra no domínio.
 
@@ -233,6 +263,8 @@ flowchart LR
     BMP[BMP280] --> SENSOR[Bmp280Sensor]
     SENSOR --> APP
     APP --> HIST[HistoryAggregator]
+    HIST --> STORE[NvsHistoryStore]
+    STORE --> NVS[(NVS)]
     APP --> CTRL[UiController]
     CTRL --> PRES[ScreenPresenter]
     PRES --> GFX[FramebufferGraphicsContext]
@@ -244,9 +276,10 @@ Ciclo da tarefa cooperativa (20 ms):
 1. Ler o botão com a FSM (`IButtonInput::poll(now_ms)`).
 2. Em `SHORT_PRESS`, avançar o modo e marcar dirty.
 3. Quando `now_ms - last_sample_ms >= sample_period_ms` (default 5 s), ler o BMP280 e atualizar `MeasurementView`.
-4. Agregar a amostra no `HistoryAggregator` (bucket de 1 min).
-5. Se dirty, renderizar e fazer flush.
-6. `task_delay(20 ms)`.
+4. Agregar a amostra nos anéis de 1 min, 1 h e 1 dia do `HistoryAggregator`.
+5. Ao finalizar um bucket, persistir apenas esse bucket via `IHistoryStore` (NVS).
+6. Se dirty, renderizar e fazer flush.
+7. `task_delay(20 ms)`.
 
 O `ThermometerApp` é o único dono do I2C, do GPIO e do display. Não há mutex na v1.
 
@@ -258,9 +291,15 @@ O `ThermometerApp` é o único dono do I2C, do GPIO e do display. Não há mutex
 | `IBmp280Sensor::read(Bmp280Sample&)` | Lê 6 bytes de dados e compensa |
 | `Bmp280Sample` | `temperature_centi_c` (`int32_t`) e `pressure_pa` (`int32_t`) |
 | `Bmp280Config` | Endereço, oversampling, filtro, standby e modo; default 0x76, normal |
-| `SamplingConfig` | `sample_period_ms` (default 5000), `history_bucket_ms` (60000), `history_bucket_count` (1440) |
-| `HistoryAggregator::add(sample, now_ms)` | Atualiza o bucket corrente e descarta o mais antigo ao completar 24 h |
-| `HistoryAggregator::window_min_max(out)` | Mín/máx da janela de 24 h por varredura dos buckets |
+| `SamplingConfig` | `sample_period_ms` (default 5000) |
+| `HistoryPeriod` | `LAST_24_H`, `LAST_7_D`, `LAST_30_D`, `LAST_365_D`; janelas rolantes, sem data |
+| `HistoryAggregator::add(sample, now_us)` | Atualiza os anéis de minuto, hora e dia e finaliza buckets |
+| `HistoryAggregator::extremes(period, out)` | Mín/máx do período por varredura do anel correspondente |
+| `HistoryAggregator::resume_after_restore()` | Fixa o time base após o boot a partir do maior índice persistido |
+| `IHistoryStore::save_bucket(ring, slot, bucket)` | Persiste um bucket finalizado na NVS |
+| `IHistoryStore::save_all_time(extremes)` | Persiste os recordes all-time quando mudam |
+| `NvsHistoryStore::load(HistoryAggregator&)` | Restaura os anéis e os recordes all-time no boot |
+| `IHalNvs` | Acesso a partição/namespace NVS; usado apenas pelo `NvsHistoryStore` |
 | `IButtonInput::poll(now_ms)` | Retorna `NONE`, `SHORT_PRESS` ou `LONG_PRESS` |
 | `ScreenMode` | `TEMPERATURE`, `PRESSURE`, `COMBINED` |
 | `MeasurementView` | `valid`, `temperature_centi_c`, `pressure_pa` |
@@ -279,8 +318,10 @@ O `ThermometerApp` é o único dono do I2C, do GPIO e do display. Não há mutex
 | Oráculo Bosch (opcional) | Host test com `bmp280.c` e barramento falso | Diferencial da compensação inteira |
 | Renderização | Target Linux + `FramebufferGraphicsContext` + `HalDisplaySsd1306` dummy | Inspeção de `get_buffer()` para textos, linhas e posições |
 | App | Target Linux + mocks de sensor, botão, timer e FreeRTOS | Cadência, troca de modo, dirty flag, estado inválido |
-| On-target | Build da raiz (`idf.py build`) para `esp32c3` | Compilação e link do app |
-| Integração | Unity em `test_apps/integration_public` (futuro) | Bring-up real, quando o hardware chegar |
+| Histórico puro | Target Linux + `gtest` | Rollover, gaps, períodos, `sizeof(HistoryBucket)` |
+| Persistência | Target Linux + `MockHalNvs` | Round-trip, schema, chave corrompida, restauração no boot |
+| On-target | Build da raiz (`idf.py build`) e `components/bmp280/test_apps/test_build` | Compilação e link do app e do componente |
+| Integração | `test_apps/integration_public` (futuro) | Bring-up real, gravação/restauração NVS e power-cycle |
 
 Testes de host usam o modelo do `battery_monitor`: projeto ESP-IDF com target Linux e `gtest`, centralizado em `host_test/test_thermometer`.
 
@@ -289,15 +330,17 @@ Testes de host usam o modelo do `battery_monitor`: projeto ESP-IDF com target Li
 1. [feito] Criar o projeto ESP-IDF v6.0.2 para `esp32c3`.
 2. [feito] Portar o subconjunto de HAL para `components/idf_hals` e adaptar ao v6.0.2.
 3. [feito] Criar os mocks e validar o build Linux e o build target.
-4. Implementar `bmp280` puro e I2C com TDD, conforme `docs/bmp280_blueprint.md`.
-5. Portar `display_gfx` para `components/display_gfx` e ajustar o CMake.
-6. Validar os host tests existentes do `display_gfx` no v6.0.2.
-7. Implementar `button_input` com TDD (polling, sem ISR).
-8. Implementar `thermometer_ui` com TDD.
-9. Implementar `thermometer_app` com TDD, incluindo `SamplingConfig` e `HistoryAggregator`.
-10. Criar `main`, `CompositionRoot` e `app_main`.
-11. Validar o build de target do app completo.
-12. Fazer o bring-up com hardware real.
+4. [feito] Implementar `bmp280` puro e I2C com TDD, conforme `docs/bmp280_blueprint.md`.
+5. [feito] Adicionar `components/bmp280/test_apps/test_build` para validar o link do componente no target.
+6. Portar `display_gfx` para `components/display_gfx` e ajustar o CMake.
+7. Validar os host tests existentes do `display_gfx` no v6.0.2.
+8. Implementar `button_input` com TDD (polling, sem ISR).
+9. Implementar `thermometer_ui` com TDD.
+10. Adicionar `IHalNvs`/`HalNvs` e a partição NVS do histórico.
+11. Implementar `thermometer_app` com TDD, incluindo `RollingExtremes`, `HistoryAggregator` (24 h/7 d/30 d/1 ano) e `NvsHistoryStore`.
+12. Criar `main`, `CompositionRoot` e `app_main`.
+13. Validar o build de target do app completo.
+14. Fazer o bring-up com hardware real.
 
 ## 10. Riscos e atenções
 
@@ -312,20 +355,26 @@ Testes de host usam o modelo do `battery_monitor`: projeto ESP-IDF com target Li
 | OLED sem pino de reset | `rst_gpio = -1`; o driver usa reset por comando |
 | Latência do botão | FSM local com debounce de 20 ms, polling de 10-20 ms, sem double-click na v1 |
 | Stack da tarefa | 4096 bytes; monitorar `task_get_stack_high_water_mark` (retorna bytes) |
-| Memória do histórico | Buckets de 1 min (~28 KB) em vez de 1 Hz cru (~1 MB) |
+| Memória do histórico | Buckets compactos: 24 h + 30 d + 1 ano ≈ 30 KiB; nunca amostras cruas |
+| Desgaste da NVS | Persistir um bucket finalizado por gravação; não regravar o anel inteiro; partição dedicada ≥256 KiB |
+| Queda de energia | Perde no máximo o bucket corrente (≤1 min); buckets finalizados já estão na NVS |
+| Tempo desligado | Sem RTC/SNTP, as janelas são "últimos N buckets gravados"; o intervalo desligado não entra |
 | VDDIO do BMP280 desligado com I2C em alto | Nunca desenergizar com pull-ups ativos; usar soft reset (ver seção 12) |
 | OLED alimentado por GPIO | Corrente típica 12-20 mA e pico ~27 mA; usar load switch, não GPIO direto (ver seção 12) |
 | Barramento I2C compartilhado | O driver `i2c_master` do IDF serializa transações por barramento; não criar/remover devices em runtime |
 
 ## 11. Próximos passos
 
-1. Implementar `bmp280` conforme `docs/bmp280_blueprint.md` (calibração, compensação, sensor e mocks).
-2. Portar `display_gfx` e validar os host tests no v6.0.2.
-3. Implementar `button_input` com polling e FSM.
-4. Implementar `thermometer_ui` (modos, formatação inteira, renderers).
-5. Implementar `thermometer_app` com `SamplingConfig` e `HistoryAggregator`.
-6. Criar `CompositionRoot` e `app_main`.
-7. Medir o consumo real dos módulos no bring-up e decidir se há necessidade de load switch.
+1. [feito] Implementar `bmp280` conforme `docs/bmp280_blueprint.md`.
+2. [feito] Validar o link do componente no target com `components/bmp280/test_apps/test_build`.
+3. Portar `display_gfx` e validar os host tests no v6.0.2.
+4. Implementar `button_input` com polling e FSM.
+5. Implementar `thermometer_ui` (modos, formatação inteira, renderers).
+6. Implementar o histórico por período (`docs/history_blueprint.md`).
+7. Adicionar `IHalNvs`/`HalNvs`, partição de 256 KiB e `NvsHistoryStore`.
+8. Implementar `thermometer_app` com `SamplingConfig` e integração do histórico.
+9. Criar `CompositionRoot` e `app_main`.
+10. Medir o consumo real dos módulos no bring-up e decidir se há necessidade de load switch.
 
 ## 12. Consumo e energização dos módulos
 

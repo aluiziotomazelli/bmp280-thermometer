@@ -554,10 +554,10 @@ Cada passo segue RED (teste falhando) -> GREEN (mínimo para passar) -> REFACTOR
 ```cpp
 struct SamplingConfig {
     uint32_t sample_period_ms{5000};
-    uint32_t history_bucket_ms{60000};
-    uint16_t history_bucket_count{1440};
 };
 ```
+
+As capacidades dos anéis de histórico não pertencem ao driver nem ao `SamplingConfig`; elas ficam no `HistoryAggregator` (ver `docs/history_blueprint.md`).
 
 O driver é agnóstico à taxa: `ThermometerApp::run_once(now_ms)` decide quando chamar `read()`. O loop da única task roda a cada 20 ms; a amostragem usa `now_ms - last_sample_ms >= sample_period_ms`.
 
