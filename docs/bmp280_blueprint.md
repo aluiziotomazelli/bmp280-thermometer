@@ -4,7 +4,7 @@
 
 | Campo | Valor |
 | :--- | :--- |
-| Projeto | `bmp-280-thermometer` |
+| Projeto | `bmp280-thermometer` |
 | Target | ESP32-C3 |
 | ESP-IDF | v6.0.2 (`/home/german/esp/esp-idf-v6.0.2`) |
 | Componente | `components/bmp280` |

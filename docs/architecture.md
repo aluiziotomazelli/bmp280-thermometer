@@ -1,4 +1,4 @@
-# Arquitetura — bmp-280-thermometer
+# Arquitetura — bmp280-thermometer
 
 ## 1. Resumo
 
@@ -51,7 +51,7 @@ No ESP32-C3, GPIO2, GPIO8 e GPIO9 participam do modo de boot. Usar GPIO8/GPIO9 p
 ## 3. Estrutura do repositório
 
 ```text
-bmp-280-thermometer/
+bmp280-thermometer/
 ├── CMakeLists.txt
 ├── sdkconfig.defaults
 ├── partitions.csv
