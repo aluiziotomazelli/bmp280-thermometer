@@ -1,6 +1,6 @@
 # Blueprint — Histórico de extremos por período
 
-Status: implementado até `NvsHistoryStore` com testes de host (61 testes passando). Integração no `ThermometerApp`/`CompositionRoot`, partição no app principal e teste on-target pendentes.
+Status: histórico e NVS implementados com testes de host (69 testes passando). O `ThermometerApp` e o `CompositionRoot` integram amostragem, agregação e persistência; integração de UI/botão e teste on-target pendentes.
 
 ## 1. Objetivo
 
@@ -418,8 +418,8 @@ On-target (futuro, `test_apps/integration_public`):
 5. `IHalNvs` + `MockHalNvs` no `idf_hals`; testes de host.
 6. `NvsHistoryStore` com `MockHalNvs`; round-trip e schema.
 7. `HalNvs` no target, `partitions.csv` e inicialização da partição `hist`.
-8. Integrar no `ThermometerApp` e no `CompositionRoot`.
-9. Teste on-target de persistência/power-cycle.
+8. [parcial] Integrar no `ThermometerApp` e no `CompositionRoot` (amostragem + histórico + NVS); UI/botão pendentes.
+9. [pendente] Teste on-target de persistência/power-cycle.
 
 ## 11. Riscos e limites
 

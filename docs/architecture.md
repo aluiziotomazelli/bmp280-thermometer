@@ -210,7 +210,7 @@ bmp-280-thermometer/
 
 ### 5.1 Subconjunto copiado
 
-Status: o subconjunto original foi portado do `smart-farm-hub/components/idf_hals` para `components/idf_hals` e validado no host (Linux) e no target (ESP32-C3). O HAL de NVS e o `NvsHistoryStore` do histórico já têm implementação e testes de host; a integração no app e o teste on-target estão pendentes.
+Status: o subconjunto original foi portado do `smart-farm-hub/components/idf_hals` para `components/idf_hals` e validado no host (Linux) e no target (ESP32-C3). O HAL de NVS, o `NvsHistoryStore` e a integração de amostragem/histórico no `ThermometerApp`/`CompositionRoot` têm implementação e testes de host; UI/botão e teste on-target estão pendentes.
 
 Itens presentes:
 
@@ -332,15 +332,15 @@ Testes de host usam o modelo do `battery_monitor`: projeto ESP-IDF com target Li
 3. [feito] Criar os mocks e validar o build Linux e o build target.
 4. [feito] Implementar `bmp280` puro e I2C com TDD, conforme `docs/bmp280_blueprint.md`.
 5. [feito] Adicionar `components/bmp280/test_apps/test_build` para validar o link do componente no target.
-6. Portar `display_gfx` para `components/display_gfx` e ajustar o CMake.
-7. Validar os host tests existentes do `display_gfx` no v6.0.2.
-8. Implementar `button_input` com TDD (polling, sem ISR).
-9. Implementar `thermometer_ui` com TDD.
-10. Adicionar `IHalNvs`/`HalNvs` e a partição NVS do histórico.
-11. Implementar `thermometer_app` com TDD, incluindo `RollingExtremes`, `HistoryAggregator` (24 h/7 d/30 d/1 ano) e `NvsHistoryStore`.
-12. Criar `main`, `CompositionRoot` e `app_main`.
-13. Validar o build de target do app completo.
-14. Fazer o bring-up com hardware real.
+6. [pendente] Portar `display_gfx` para `components/display_gfx` e ajustar o CMake.
+7. [pendente] Validar os host tests existentes do `display_gfx` no v6.0.2.
+8. [pendente] Implementar `button_input` com TDD (polling, sem ISR).
+9. [pendente] Implementar `thermometer_ui` com TDD.
+10. [feito] Adicionar `IHalNvs`/`HalNvs` e a partição NVS do histórico.
+11. [feito] Implementar `thermometer_app` com TDD, incluindo `RollingExtremes`, `HistoryAggregator` (24 h/7 d/30 d/1 ano) e `NvsHistoryStore`.
+12. [parcial] Criar `main`, `CompositionRoot` e `app_main` com amostragem e histórico; UI/botão pendentes.
+13. [parcial] Validar o build de target do app atual; app completo pendente.
+14. [pendente] Fazer o bring-up com hardware real.
 
 ## 10. Riscos e atenções
 
@@ -367,14 +367,14 @@ Testes de host usam o modelo do `battery_monitor`: projeto ESP-IDF com target Li
 
 1. [feito] Implementar `bmp280` conforme `docs/bmp280_blueprint.md`.
 2. [feito] Validar o link do componente no target com `components/bmp280/test_apps/test_build`.
-3. Portar `display_gfx` e validar os host tests no v6.0.2.
-4. Implementar `button_input` com polling e FSM.
-5. Implementar `thermometer_ui` (modos, formatação inteira, renderers).
-6. Implementar o histórico por período (`docs/history_blueprint.md`).
-7. Adicionar `IHalNvs`/`HalNvs`, partição de 256 KiB e `NvsHistoryStore`.
-8. Implementar `thermometer_app` com `SamplingConfig` e integração do histórico.
-9. Criar `CompositionRoot` e `app_main`.
-10. Medir o consumo real dos módulos no bring-up e decidir se há necessidade de load switch.
+3. [pendente] Portar `display_gfx` e validar os host tests no v6.0.2.
+4. [pendente] Implementar `button_input` com polling e FSM.
+5. [pendente] Implementar `thermometer_ui` (modos, formatação inteira, renderers).
+6. [feito] Implementar o histórico por período (`docs/history_blueprint.md`).
+7. [feito] Adicionar `IHalNvs`/`HalNvs`, partição de 256 KiB e `NvsHistoryStore`.
+8. [parcial] Implementar `thermometer_app` com `SamplingConfig` e integração do histórico.
+9. [parcial] Criar `CompositionRoot` e `app_main` com sensor/histórico; UI/botão pendentes.
+10. [pendente] Medir o consumo real dos módulos no bring-up e decidir se há necessidade de load switch.
 
 ## 12. Consumo e energização dos módulos
 
