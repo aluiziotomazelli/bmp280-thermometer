@@ -15,8 +15,8 @@
 ### Quick start (host tests)
 ```bash
 source ~/esp/esp-idf-v6.0.2/export.sh
-idf.py -C ~/dev/workspaces/bmp280-thermometer/host_test/test_thermometer build
-~/dev/workspaces/bmp280-thermometer/host_test/test_thermometer/build/test_thermometer.elf
+idf.py -C host_test/test_thermometer build
+./host_test/test_thermometer/build/test_thermometer.elf
 ```
 
 ### Quick start (target ESP32‑C3)
@@ -37,7 +37,7 @@ idf.py monitor
 - `docs/` – `architecture.md`, `bmp280_blueprint.md`, `history_blueprint.md`.
 
 ### Useful commands
-- `idf.py -C ~/dev/workspaces/bmp280-thermometer/host_test/test_thermometer build && ~/dev/workspaces/bmp280-thermometer/host_test/test_thermometer/build/test_thermometer.elf`
+- `idf.py -C host_test/test_thermometer build && ./host_test/test_thermometer/build/test_thermometer.elf`
 - `find ... -name '*.gcda' -delete` (clear coverage files before running host)
 - `clang-format --dry-run --Werror <files>` (style: Allman for types/functions, control‑statement braces on the same line, indent 4, column 120, `SortIncludes: false`).
 - `idf.py build` (target), `idf.py erase-flash`, `esptool.py ... erase_region 0x310000 0x40000` (erase only `hist` if needed).
