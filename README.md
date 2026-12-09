@@ -1,6 +1,7 @@
 # bmp280-thermometer
 
 [![Host Tests](https://github.com/aluiziotomazelli/bmp280-thermometer/actions/workflows/host_test.yml/badge.svg)](https://github.com/aluiziotomazelli/bmp280-thermometer/actions/workflows/host_test.yml)
+[![Coverage](https://img.shields.io/badge/coverage-report-blue)](https://aluiziotomazelli.github.io/bmp280-thermometer/index.html)
 
 ## Instant thermometer / barometer with rolling history
 
