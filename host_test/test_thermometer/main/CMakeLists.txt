@@ -7,11 +7,15 @@ idf_component_register(
         "test_hal_freertos.cpp"
         "test_hal_i2c.cpp"
         "test_hal_gpio.cpp"
+        "test_bmp280_calibration.cpp"
+        "test_bmp280_compensator.cpp"
+        "test_bmp280_sensor.cpp"
     INCLUDE_DIRS
         "."
     REQUIRES
         gtest
         idf_hals
+        bmp280
         WHOLE_ARCHIVE
 )
 

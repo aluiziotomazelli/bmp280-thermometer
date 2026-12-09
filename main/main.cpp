@@ -1,4 +1,5 @@
 // main/main.cpp
+#include "bmp280_compensator.hpp"
 #include "hal_freertos.hpp"
 #include "hal_gpio.hpp"
 #include "hal_i2c.hpp"
@@ -20,6 +21,7 @@ extern "C" void app_main(void)
     volatile auto freertos_ref = &idf_hals::HalFreertos::task_delay;
     volatile auto i2c_ref = &idf_hals::I2cHAL::new_master_bus;
     volatile auto gpio_ref = &idf_hals::GpioHAL::config_input;
+    volatile auto compensator_ref = &bmp280::Bmp280Compensator::temperature_centi_c;
 
     (void)timer;
     (void)sys_rom;
@@ -31,4 +33,5 @@ extern "C" void app_main(void)
     (void)freertos_ref;
     (void)i2c_ref;
     (void)gpio_ref;
+    (void)compensator_ref;
 }

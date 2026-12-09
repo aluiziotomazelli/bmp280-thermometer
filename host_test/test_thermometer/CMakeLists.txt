@@ -3,12 +3,14 @@ cmake_minimum_required(VERSION 3.16)
 list(APPEND EXTRA_COMPONENT_DIRS
     "../gtest"
     "../../components/idf_hals"
+    "../../components/bmp280"
 )
 
 set(COMPONENTS
     "main"
     "gtest"
     "idf_hals"
+    "bmp280"
 )
 
 include($ENV{IDF_PATH}/tools/cmake/project.cmake)
