@@ -4,6 +4,7 @@ list(APPEND EXTRA_COMPONENT_DIRS
     "../gtest"
     "../../components/idf_hals"
     "../../components/bmp280"
+    "../../components/thermometer_app"
 )
 
 set(COMPONENTS
@@ -11,6 +12,7 @@ set(COMPONENTS
     "gtest"
     "idf_hals"
     "bmp280"
+    "thermometer_app"
 )
 
 include($ENV{IDF_PATH}/tools/cmake/project.cmake)

@@ -210,7 +210,7 @@ bmp-280-thermometer/
 
 ### 5.1 Subconjunto copiado
 
-Status: o subconjunto original foi portado do `smart-farm-hub/components/idf_hals` para `components/idf_hals` e validado no host (Linux) e no target (ESP32-C3). A adição de NVS para o histórico está planejada.
+Status: o subconjunto original foi portado do `smart-farm-hub/components/idf_hals` para `components/idf_hals` e validado no host (Linux) e no target (ESP32-C3). O HAL de NVS e o `NvsHistoryStore` do histórico já têm implementação e testes de host; a integração no app e o teste on-target estão pendentes.
 
 Itens presentes:
 
@@ -221,9 +221,9 @@ Itens presentes:
 - `i_hal_freertos.hpp` e `hal_freertos.*`
 - Mocks correspondentes
 
-Previstos para o histórico:
+HAL de NVS:
 
-- `i_hal_nvs.hpp` e `hal_nvs.*` (target; host usa `MockHalNvs`)
+- `i_hal_nvs.hpp`, `mock_hal_nvs.hpp` e `hal_nvs.*` (o `hal_nvs.cpp` compila apenas no target; o host usa `MockHalNvs`)
 
 Não copiados: touch, ADC, PCNT, SNTP, sleep, system time. O NVS entra apenas como HAL de armazenamento do histórico; não há histórico por data nem dependência de relógio de parede.
 

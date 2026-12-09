@@ -22,6 +22,7 @@ else()
         SRCS
             ${idf_hals_common_srcs}
             "src/hal_gpio.cpp"
+            "src/hal_nvs.cpp"
         INCLUDE_DIRS
             "include"
             "include/interfaces"
@@ -31,5 +32,6 @@ else()
             freertos
             esp_driver_i2c
             esp_driver_gpio
+            nvs_flash
     )
 endif()

@@ -1,6 +1,6 @@
 # Blueprint — Histórico de extremos por período
 
-Status: desenho aprovado. Implementação ainda não iniciada.
+Status: implementado até `NvsHistoryStore` com testes de host (61 testes passando). Integração no `ThermometerApp`/`CompositionRoot`, partição no app principal e teste on-target pendentes.
 
 ## 1. Objetivo
 

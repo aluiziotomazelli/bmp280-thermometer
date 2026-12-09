@@ -1,0 +1,11 @@
+idf_component_register(
+    SRCS
+        "src/history_aggregator.cpp"
+        "src/nvs_history_store.cpp"
+    INCLUDE_DIRS
+        "include"
+        "include/interfaces"
+        "include/mocks"
+    REQUIRES
+        idf_hals
+)
