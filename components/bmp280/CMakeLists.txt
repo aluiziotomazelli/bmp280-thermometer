@@ -10,3 +10,8 @@ idf_component_register(
     REQUIRES
         idf_hals
 )
+
+if(IDF_TARGET STREQUAL "linux")
+    target_compile_options(${COMPONENT_LIB} PRIVATE --coverage)
+    target_link_options(${COMPONENT_LIB} PRIVATE --coverage)
+endif()
