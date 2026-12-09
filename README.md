@@ -1,5 +1,7 @@
 # bmp280-thermometer
 
+[![Host Tests](https://github.com/aluiziotomazelli/bmp280-thermometer/actions/workflows/host_test.yml/badge.svg)](https://github.com/aluiziotomazelli/bmp280-thermometer/actions/workflows/host_test.yml)
+
 ## Instant thermometer / barometer with rolling history
 
 **Target:** ESP32‑C3  
