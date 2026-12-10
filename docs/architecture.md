@@ -358,6 +358,7 @@ Testes de host usam o modelo do `battery_monitor`: projeto ESP-IDF com target Li
 | Memória do histórico | Buckets compactos: 24 h + 30 d + 1 ano ≈ 30 KiB; nunca amostras cruas |
 | Desgaste da NVS | Persistir um bucket finalizado por gravação; não regravar o anel inteiro; partição dedicada ≥256 KiB |
 | Queda de energia | Perde no máximo o bucket corrente (≤1 min); buckets finalizados já estão na NVS |
+| Leitura inválida/sentinel do BMP280 (adendo, pendente) | Rejeitar ADC bruto `0x80000` (temperatura/pressão) como leitura inválida e aplicar clamp de faixa física plausível (ex.: -40,00..85,00 °C, 300..1100 hPa) antes de atualizar UI/histórico. Erros de I2C já são propagados e descartados; o caminho atual é inteiro (sem NaN), mas uma leitura "bem-sucedida" com valor corrompido/sentinel ainda pode contaminar mínimos/máximos. Não implementar agora. |
 | Tempo desligado | Sem RTC/SNTP, as janelas são "últimos N buckets gravados"; o intervalo desligado não entra |
 | VDDIO do BMP280 desligado com I2C em alto | Nunca desenergizar com pull-ups ativos; usar soft reset (ver seção 12) |
 | OLED alimentado por GPIO | Corrente típica 12-20 mA e pico ~27 mA; usar load switch, não GPIO direto (ver seção 12) |
