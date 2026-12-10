@@ -23,7 +23,7 @@ Fornecer um driver BMP280 próprio, em C++, host-testável, que:
 
 Fora de escopo nesta etapa:
 
-- Redução de pressão ao nível do mar (será um `PressureReducer` inteiro, tópico separado).
+- Redução de pressão ao nível do mar (será um `PressureReducer` à parte, tópico separado; inteiro na fronteira, com `float` permitido apenas internamente no `.cpp` conforme `docs/architecture.md`).
 - Histórico de mín/máx de 24 h (será um `HistoryAggregator` puro, integrado ao app).
 - Display, botão e orquestração de tasks.
 

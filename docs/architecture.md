@@ -36,7 +36,7 @@ O objetivo é manter o domínio testável em host, isolar todo acesso a hardware
 | Histórico | Janelas rolantes por período: 24 h (1 min × 1440), 7 d (1 h × 168), 30 d (1 h × 720) e 1 ano (1 dia × 365) |
 | Persistência do histórico | NVS incremental, um bucket finalizado por gravação; sem histórico por data |
 | Unidades | Temperatura em 0.01 °C (`int32_t`); pressão em Pa (`int32_t`) |
-| Float | Proibido no domínio e na formatação |
+| Float | Inteiro em todo o domínio, histórico, NVS e formatação. Exceção isolada: `PressureReducer` (redução ao nível do mar) pode usar `float` internamente, com fronteira inteira (`int32_t` Pa de entrada/saída) e validação de finitude/faixa antes de converter |
 | Erros | `esp_err_t`; sem exceções, sem RTTI |
 | Nomenclatura | Classes `PascalCase`; métodos/variáveis `snake_case`; arquivos `snake_case` |
 
