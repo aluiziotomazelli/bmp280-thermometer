@@ -1,0 +1,12 @@
+idf_component_register(
+    SRCS
+        "main.cpp"
+        "test_history_on_target.cpp"
+    INCLUDE_DIRS
+        "."
+    REQUIRES
+        thermometer_app
+        idf_hals
+        unity
+    WHOLE_ARCHIVE
+)

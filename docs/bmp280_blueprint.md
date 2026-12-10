@@ -23,7 +23,7 @@ Fornecer um driver BMP280 próprio, em C++, host-testável, que:
 
 Fora de escopo nesta etapa:
 
-- Redução de pressão ao nível do mar (será um `PressureReducer` inteiro, tópico separado).
+- Redução de pressão ao nível do mar (será um `PressureReducer` à parte, tópico separado; inteiro na fronteira, com `float` permitido apenas internamente no `.cpp` conforme `docs/architecture.md`).
 - Histórico de mín/máx de 24 h (será um `HistoryAggregator` puro, integrado ao app).
 - Display, botão e orquestração de tasks.
 
@@ -670,6 +670,7 @@ Risco: o driver da Bosch usa estado global/estático. O barramento falso deve se
 | Barramento compartilhado com OLED | Driver I2C do IDF serializa; não criar/remover devices em runtime |
 | Sem float | Unidades inteiras; formatação por divisão inteira |
 | Arquivos grandes | Limite de 300 linhas; extrair helpers |
+| Leitura inválida/sentinel (adendo, pendente) | Rejeitar ADC bruto `0x80000` (temperatura/pressão, valor inválido/não medido) e considerar clamp de faixa física plausível (ex.: -40,00..85,00 °C, 300..1100 hPa) antes de aceitar a amostra. Falhas de I2C já retornam erro e são descartadas; o caminho é inteiro (sem NaN), mas um valor corrompido aceito como leitura válida pode contaminar o histórico (ex.: mínimo espúrio). Não implementar agora. |
 
 ## 17. Definition of Done
 

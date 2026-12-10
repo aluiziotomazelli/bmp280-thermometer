@@ -36,7 +36,7 @@ O objetivo é manter o domínio testável em host, isolar todo acesso a hardware
 | Histórico | Janelas rolantes por período: 24 h (1 min × 1440), 7 d (1 h × 168), 30 d (1 h × 720) e 1 ano (1 dia × 365) |
 | Persistência do histórico | NVS incremental, um bucket finalizado por gravação; sem histórico por data |
 | Unidades | Temperatura em 0.01 °C (`int32_t`); pressão em Pa (`int32_t`) |
-| Float | Proibido no domínio e na formatação |
+| Float | Inteiro em todo o domínio, histórico, NVS e formatação. Exceção isolada: `PressureReducer` (redução ao nível do mar) pode usar `float` internamente, com fronteira inteira (`int32_t` Pa de entrada/saída) e validação de finitude/faixa antes de converter |
 | Erros | `esp_err_t`; sem exceções, sem RTTI |
 | Nomenclatura | Classes `PascalCase`; métodos/variáveis `snake_case`; arquivos `snake_case` |
 
@@ -358,6 +358,7 @@ Testes de host usam o modelo do `battery_monitor`: projeto ESP-IDF com target Li
 | Memória do histórico | Buckets compactos: 24 h + 30 d + 1 ano ≈ 30 KiB; nunca amostras cruas |
 | Desgaste da NVS | Persistir um bucket finalizado por gravação; não regravar o anel inteiro; partição dedicada ≥256 KiB |
 | Queda de energia | Perde no máximo o bucket corrente (≤1 min); buckets finalizados já estão na NVS |
+| Leitura inválida/sentinel do BMP280 (adendo, pendente) | Rejeitar ADC bruto `0x80000` (temperatura/pressão) como leitura inválida e aplicar clamp de faixa física plausível (ex.: -40,00..85,00 °C, 300..1100 hPa) antes de atualizar UI/histórico. Erros de I2C já são propagados e descartados; o caminho atual é inteiro (sem NaN), mas uma leitura "bem-sucedida" com valor corrompido/sentinel ainda pode contaminar mínimos/máximos. Não implementar agora. |
 | Tempo desligado | Sem RTC/SNTP, as janelas são "últimos N buckets gravados"; o intervalo desligado não entra |
 | VDDIO do BMP280 desligado com I2C em alto | Nunca desenergizar com pull-ups ativos; usar soft reset (ver seção 12) |
 | OLED alimentado por GPIO | Corrente típica 12-20 mA e pico ~27 mA; usar load switch, não GPIO direto (ver seção 12) |

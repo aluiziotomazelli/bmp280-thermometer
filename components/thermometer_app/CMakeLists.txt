@@ -2,6 +2,7 @@ idf_component_register(
     SRCS
         "src/history_aggregator.cpp"
         "src/nvs_history_store.cpp"
+        "src/pressure_reducer.cpp"
         "src/thermometer_app.cpp"
     INCLUDE_DIRS
         "include"

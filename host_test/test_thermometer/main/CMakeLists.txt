@@ -13,6 +13,7 @@ idf_component_register(
         "test_rolling_extremes.cpp"
         "test_history_aggregator.cpp"
         "test_nvs_history_store.cpp"
+        "test_pressure_reducer.cpp"
         "test_thermometer_app.cpp"
     INCLUDE_DIRS
         "."
