@@ -43,7 +43,8 @@ int32_t round_pa(float value)
 } // namespace
 
 PressureReducer::PressureReducer(int32_t altitude_m)
-    : altitude_m_(altitude_m)
+    : altitude_m_(is_valid_altitude(altitude_m) ? altitude_m : 0)
+    , altitude_is_valid_(is_valid_altitude(altitude_m))
 {
 }
 
@@ -54,6 +55,7 @@ esp_err_t PressureReducer::set_altitude_m(int32_t altitude_m)
     }
 
     altitude_m_ = altitude_m;
+    altitude_is_valid_ = true;
     return ESP_OK;
 }
 
@@ -62,12 +64,17 @@ int32_t PressureReducer::altitude_m() const
     return altitude_m_;
 }
 
+bool PressureReducer::altitude_is_valid() const
+{
+    return altitude_is_valid_ && is_valid_altitude(altitude_m_);
+}
+
 esp_err_t PressureReducer::to_sea_level_pa(
     int32_t station_pressure_pa,
     int32_t temperature_centi_c,
     int32_t& out_sea_level_pa) const
 {
-    if (!is_valid_altitude(altitude_m_) || !is_valid_station_pressure(station_pressure_pa) ||
+    if (!altitude_is_valid() || !is_valid_station_pressure(station_pressure_pa) ||
         !is_valid_temperature(temperature_centi_c)) {
         return ESP_ERR_INVALID_ARG;
     }

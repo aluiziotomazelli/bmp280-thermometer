@@ -32,19 +32,18 @@ TEST(PressureReducerTest, KnownReferenceAtSeaLevel)
     EXPECT_EQ(sea_level_pa, 97725);
 }
 
-TEST(PressureReducerTest, PositiveAltitudeIncreasesSeaLevelPressure)
+TEST(PressureReducerTest, PositiveAltitudeKnownReference)
 {
-    thermometer::PressureReducer reducer(840);
+    thermometer::PressureReducer reducer(500);
 
     int32_t sea_level_pa = 0;
-    const esp_err_t err = reducer.to_sea_level_pa(91500, 2500, sea_level_pa);
+    const esp_err_t err = reducer.to_sea_level_pa(95461, kTemperature15CentiC, sea_level_pa);
 
     EXPECT_EQ(err, ESP_OK);
-    EXPECT_GT(sea_level_pa, 91500);
-    EXPECT_NEAR(sea_level_pa, 101000, 1500);
+    EXPECT_NEAR(sea_level_pa, 101257, 2);
 }
 
-TEST(PressureReducerTest, NegativeAltitudeDecreasesSeaLevelPressure)
+TEST(PressureReducerTest, NegativeAltitudeKnownReference)
 {
     thermometer::PressureReducer reducer(-100);
 
@@ -52,7 +51,7 @@ TEST(PressureReducerTest, NegativeAltitudeDecreasesSeaLevelPressure)
     const esp_err_t err = reducer.to_sea_level_pa(kStationPressurePa, kTemperature15CentiC, sea_level_pa);
 
     EXPECT_EQ(err, ESP_OK);
-    EXPECT_LT(sea_level_pa, kStationPressurePa);
+    EXPECT_NEAR(sea_level_pa, 100129, 2);
 }
 
 TEST(PressureReducerTest, SetAltitudeUpdatesConfiguration)
@@ -62,6 +61,7 @@ TEST(PressureReducerTest, SetAltitudeUpdatesConfiguration)
     EXPECT_EQ(reducer.altitude_m(), 0);
     EXPECT_EQ(reducer.set_altitude_m(650), ESP_OK);
     EXPECT_EQ(reducer.altitude_m(), 650);
+    EXPECT_TRUE(reducer.altitude_is_valid());
 
     int32_t sea_level_pa = 0;
     EXPECT_EQ(reducer.to_sea_level_pa(94000, 2000, sea_level_pa), ESP_OK);
@@ -74,6 +74,7 @@ TEST(PressureReducerTest, SetAltitudeRejectsOutOfRangeAndKeepsPrevious)
 
     EXPECT_EQ(reducer.set_altitude_m(9001), ESP_ERR_INVALID_ARG);
     EXPECT_EQ(reducer.altitude_m(), 120);
+    EXPECT_TRUE(reducer.altitude_is_valid());
 
     EXPECT_EQ(reducer.set_altitude_m(-501), ESP_ERR_INVALID_ARG);
     EXPECT_EQ(reducer.altitude_m(), 120);
@@ -105,13 +106,25 @@ TEST(PressureReducerTest, RejectsTemperatureOutOfRange)
     EXPECT_EQ(sea_level_pa, 555);
 }
 
-TEST(PressureReducerTest, RejectsAltitudeOutOfRangeAtConstruction)
+TEST(PressureReducerTest, RejectsInvalidAltitudeAtConstruction)
 {
     thermometer::PressureReducer reducer(9001);
+
+    EXPECT_FALSE(reducer.altitude_is_valid());
+    EXPECT_EQ(reducer.altitude_m(), 0);
 
     int32_t sea_level_pa = 333;
     EXPECT_EQ(reducer.to_sea_level_pa(kStationPressurePa, kTemperature15CentiC, sea_level_pa), ESP_ERR_INVALID_ARG);
     EXPECT_EQ(sea_level_pa, 333);
+}
+
+TEST(PressureReducerTest, RejectsImplausibleResult)
+{
+    thermometer::PressureReducer reducer(9000);
+
+    int32_t sea_level_pa = 444;
+    EXPECT_EQ(reducer.to_sea_level_pa(kStationPressurePa, kTemperature15CentiC, sea_level_pa), ESP_ERR_INVALID_ARG);
+    EXPECT_EQ(sea_level_pa, 444);
 }
 
 TEST(PressureReducerTest, AcceptsAltitudeBoundaries)
@@ -121,7 +134,7 @@ TEST(PressureReducerTest, AcceptsAltitudeBoundaries)
 
     int32_t sea_level_pa = 0;
     EXPECT_EQ(low.to_sea_level_pa(kStationPressurePa, kTemperature15CentiC, sea_level_pa), ESP_OK);
-    EXPECT_LT(sea_level_pa, kStationPressurePa);
+    EXPECT_NEAR(sea_level_pa, 95461, 2);
 
     sea_level_pa = 0;
     EXPECT_EQ(high.to_sea_level_pa(32000, -2000, sea_level_pa), ESP_OK);
