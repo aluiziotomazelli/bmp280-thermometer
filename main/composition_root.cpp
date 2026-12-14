@@ -173,18 +173,18 @@ void CompositionRoot::update_measurement_view()
 
     const bmp280::Bmp280Sample& sample = app_->last_sample();
     MeasurementView view{};
-    view.valid = true;
+    view.temperature_valid = true;
     view.temperature_centi_c = sample.temperature_centi_c;
 
     int32_t sea_level_pa = 0;
     const esp_err_t err =
         pressure_reducer_.to_sea_level_pa(sample.pressure_pa, sample.temperature_centi_c, sea_level_pa);
     if (err == ESP_OK) {
+        view.pressure_valid = true;
         view.sea_level_pressure_pa = sea_level_pa;
     }
     else {
         // Keep station sample in history/domain; only pressure display is unavailable.
-        view.valid = false;
         ESP_LOGW(kTag, "pressure conversion failed: %s", esp_err_to_name(err));
     }
 

@@ -31,8 +31,9 @@ TEST(UiControllerTest, MeasurementMarksDirtyOnlyWhenChanged)
     controller.mark_rendered(0);
 
     MeasurementView view{};
-    view.valid = true;
+    view.temperature_valid = true;
     view.temperature_centi_c = 2345;
+    view.pressure_valid = true;
     view.sea_level_pressure_pa = 101325;
 
     controller.on_measurement(view);
@@ -54,8 +55,9 @@ TEST(UiControllerTest, ShouldRenderRespectsIntervalAndWrap)
     controller.mark_rendered(100);
 
     MeasurementView view{};
-    view.valid = true;
+    view.temperature_valid = true;
     view.temperature_centi_c = 2000;
+    view.pressure_valid = true;
     view.sea_level_pressure_pa = 100000;
     controller.on_measurement(view);
 
@@ -66,4 +68,34 @@ TEST(UiControllerTest, ShouldRenderRespectsIntervalAndWrap)
     controller.on_short_press();
     EXPECT_FALSE(controller.should_render(0xFFFFFFFAU, 20U)); // elapsed 10
     EXPECT_TRUE(controller.should_render(5U, 20U));           // elapsed 21, wrap-safe
+}
+
+TEST(UiControllerTest, PartialValidityMarksDirtyIndependently)
+{
+    UiController controller;
+    controller.mark_rendered(0);
+
+    MeasurementView view{};
+    view.temperature_valid = true;
+    view.temperature_centi_c = 2345;
+    view.pressure_valid = false;
+    view.sea_level_pressure_pa = 0;
+
+    controller.on_measurement(view);
+    EXPECT_TRUE(controller.is_dirty());
+    EXPECT_TRUE(controller.measurement().temperature_valid);
+    EXPECT_FALSE(controller.measurement().pressure_valid);
+
+    controller.mark_rendered(10);
+    view.pressure_valid = true;
+    view.sea_level_pressure_pa = 101325;
+    controller.on_measurement(view);
+    EXPECT_TRUE(controller.is_dirty());
+    EXPECT_TRUE(controller.measurement().pressure_valid);
+
+    controller.mark_rendered(20);
+    view.temperature_valid = false;
+    controller.on_measurement(view);
+    EXPECT_TRUE(controller.is_dirty());
+    EXPECT_FALSE(controller.measurement().temperature_valid);
 }

@@ -21,7 +21,7 @@ void TemperatureScreenRenderer::render(IGraphicsContext& gfx, const MeasurementV
     gfx.draw_string(2, 2, "TEMP", 1);
 
     char value[16] = {};
-    if (view.valid) {
+    if (view.temperature_valid) {
         (void)MeasurementFormatter::format_temperature_deci_c(value, sizeof(value), view.temperature_centi_c);
     }
     else {

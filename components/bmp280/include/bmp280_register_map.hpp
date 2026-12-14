@@ -22,5 +22,6 @@ constexpr uint8_t CHIP_ID_BMP280_3 = 0x58;
 
 constexpr size_t CALIBRATION_LENGTH = 24;
 constexpr size_t RAW_DATA_LENGTH = 6;
+constexpr int32_t RAW_ADC_UNSET = 0x80000;
 
 } // namespace bmp280::reg

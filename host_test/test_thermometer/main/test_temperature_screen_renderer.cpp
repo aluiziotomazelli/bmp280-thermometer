@@ -29,7 +29,8 @@ TEST(TemperatureScreenRendererTest, RendersValidTemperatureValue)
     TemperatureScreenRenderer renderer;
 
     MeasurementView view{};
-    view.valid = true;
+    view.temperature_valid = true;
+    view.pressure_valid = true;
     view.temperature_centi_c = 2345;
     view.sea_level_pressure_pa = 101325;
 
@@ -46,9 +47,57 @@ TEST(TemperatureScreenRendererTest, RendersInvalidPlaceholder)
     TemperatureScreenRenderer renderer;
 
     MeasurementView view{};
-    view.valid = false;
+    view.temperature_valid = false;
+    view.pressure_valid = false;
 
     renderer.render(gfx, view);
 
     EXPECT_TRUE(buffer_has_pixels(gfx));
+}
+
+TEST(TemperatureScreenRendererTest, RendersTemperatureWhenPressureInvalid)
+{
+    NiceMock<MockHalDisplay> display;
+    FramebufferGraphicsContext gfx_valid(display);
+    FramebufferGraphicsContext gfx_partial(display);
+    FramebufferGraphicsContext gfx_invalid(display);
+    TemperatureScreenRenderer renderer;
+
+    MeasurementView valid{};
+    valid.temperature_valid = true;
+    valid.pressure_valid = true;
+    valid.temperature_centi_c = 2345;
+    valid.sea_level_pressure_pa = 101325;
+    renderer.render(gfx_valid, valid);
+
+    MeasurementView partial = valid;
+    partial.pressure_valid = false;
+    renderer.render(gfx_partial, partial);
+
+    MeasurementView invalid{};
+    invalid.temperature_valid = false;
+    invalid.pressure_valid = false;
+    renderer.render(gfx_invalid, invalid);
+
+    // Temperature rendering should not depend on pressure validity.
+    const auto* a = gfx_valid.get_buffer();
+    const auto* b = gfx_partial.get_buffer();
+    bool same = true;
+    for (size_t i = 0; i < gfx_valid.get_buffer_size(); ++i) {
+        if (a[i] != b[i]) {
+            same = false;
+            break;
+        }
+    }
+    EXPECT_TRUE(same);
+
+    bool differs = false;
+    const auto* c = gfx_invalid.get_buffer();
+    for (size_t i = 0; i < gfx_partial.get_buffer_size(); ++i) {
+        if (b[i] != c[i]) {
+            differs = true;
+            break;
+        }
+    }
+    EXPECT_TRUE(differs);
 }

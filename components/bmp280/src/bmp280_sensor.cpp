@@ -78,12 +78,22 @@ esp_err_t Bmp280Sensor::read(Bmp280Sample& out)
         return err;
     }
 
+    if (is_raw_sentinel(raw)) {
+        return ESP_ERR_INVALID_RESPONSE;
+    }
+
+    Bmp280Sample sample{};
     int32_t t_fine = 0;
-    out.temperature_centi_c = Bmp280Compensator::temperature_centi_c(raw.adc_temperature, calibration_, t_fine);
+    sample.temperature_centi_c = Bmp280Compensator::temperature_centi_c(raw.adc_temperature, calibration_, t_fine);
 
     const uint32_t pressure_q24_8 = Bmp280Compensator::pressure_q24_8_pa(raw.adc_pressure, calibration_, t_fine);
-    out.pressure_pa = Bmp280Compensator::q24_8_to_pa(pressure_q24_8);
+    sample.pressure_pa = Bmp280Compensator::q24_8_to_pa(pressure_q24_8);
 
+    if (!is_sample_plausible(sample)) {
+        return ESP_ERR_INVALID_RESPONSE;
+    }
+
+    out = sample;
     return ESP_OK;
 }
 
@@ -150,6 +160,23 @@ esp_err_t Bmp280Sensor::write_register(uint8_t reg, uint8_t value)
 {
     const uint8_t buffer[2] = {reg, value};
     return i2c_.master_transmit(device_, buffer, sizeof(buffer), config_.xfer_timeout_ms);
+}
+
+bool Bmp280Sensor::is_raw_sentinel(const Bmp280RawSample& raw)
+{
+    return (raw.adc_temperature == reg::RAW_ADC_UNSET) || (raw.adc_pressure == reg::RAW_ADC_UNSET);
+}
+
+bool Bmp280Sensor::is_sample_plausible(const Bmp280Sample& sample)
+{
+    if (sample.temperature_centi_c < BMP280_TEMPERATURE_MIN_CENTI_C ||
+        sample.temperature_centi_c > BMP280_TEMPERATURE_MAX_CENTI_C) {
+        return false;
+    }
+    if (sample.pressure_pa < BMP280_PRESSURE_MIN_PA || sample.pressure_pa > BMP280_PRESSURE_MAX_PA) {
+        return false;
+    }
+    return true;
 }
 
 } // namespace bmp280

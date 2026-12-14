@@ -9,12 +9,17 @@ void CombinedScreenRenderer::render(IGraphicsContext& gfx, const MeasurementView
 {
     char temp[16] = {};
     char press[16] = {};
-    if (view.valid) {
+    if (view.temperature_valid) {
         (void)MeasurementFormatter::format_temperature_deci_c(temp, sizeof(temp), view.temperature_centi_c);
-        (void)MeasurementFormatter::format_pressure_hpa_int(press, sizeof(press), view.sea_level_pressure_pa);
     }
     else {
         (void)MeasurementFormatter::format_invalid_temperature(temp, sizeof(temp));
+    }
+
+    if (view.pressure_valid) {
+        (void)MeasurementFormatter::format_pressure_hpa_int(press, sizeof(press), view.sea_level_pressure_pa);
+    }
+    else {
         (void)MeasurementFormatter::format_invalid_pressure(press, sizeof(press));
     }
 

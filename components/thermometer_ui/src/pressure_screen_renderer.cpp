@@ -21,7 +21,7 @@ void PressureScreenRenderer::render(IGraphicsContext& gfx, const MeasurementView
     gfx.draw_string(2, 2, "PRESS", 1);
 
     char value[16] = {};
-    if (view.valid) {
+    if (view.pressure_valid) {
         (void)MeasurementFormatter::format_pressure_hpa_int(value, sizeof(value), view.sea_level_pressure_pa);
     }
     else {

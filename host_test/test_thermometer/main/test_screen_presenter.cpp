@@ -21,7 +21,8 @@ TEST(ScreenPresenterTest, PresentClearsRendersAndFlushes)
     ScreenPresenter presenter(gfx, temp_renderer, pressure_renderer, combined_renderer);
 
     MeasurementView view{};
-    view.valid = true;
+    view.temperature_valid = true;
+    view.pressure_valid = true;
     view.temperature_centi_c = 2345;
     view.sea_level_pressure_pa = 101325;
 

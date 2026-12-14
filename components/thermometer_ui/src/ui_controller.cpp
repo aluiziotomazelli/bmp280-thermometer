@@ -60,6 +60,6 @@ bool UiController::is_dirty() const
 
 bool UiController::measurement_changed(const MeasurementView& a, const MeasurementView& b)
 {
-    return (a.valid != b.valid) || (a.temperature_centi_c != b.temperature_centi_c) ||
-           (a.sea_level_pressure_pa != b.sea_level_pressure_pa);
+    return (a.temperature_valid != b.temperature_valid) || (a.temperature_centi_c != b.temperature_centi_c) ||
+           (a.pressure_valid != b.pressure_valid) || (a.sea_level_pressure_pa != b.sea_level_pressure_pa);
 }
