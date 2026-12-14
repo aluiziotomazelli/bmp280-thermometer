@@ -4,6 +4,7 @@ set(COMPONENTS
     main
     idf_hals
     bmp280
+    display_gfx
     thermometer_app
 )
 

@@ -17,6 +17,9 @@ idf_component_register(
         "test_thermometer_app.cpp"
         "test_button_click_detector.cpp"
         "test_gpio_button_input.cpp"
+        "test_framebuffer_graphics_context.cpp"
+        "test_hal_display_ssd1306.cpp"
+        "test_display_gfx_interfaces.cpp"
     INCLUDE_DIRS
         "."
     REQUIRES
@@ -24,6 +27,7 @@ idf_component_register(
         idf_hals
         bmp280
         button_input
+        display_gfx
         thermometer_app
         WHOLE_ARCHIVE
 )
