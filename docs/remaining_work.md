@@ -18,7 +18,7 @@ Já implementado e com testes de host:
 
 Pendente:
 
-- Componente de visor (`display_gfx`), botão (`button_input`) e UI (`thermometer_ui`).
+- Componente de visor (`display_gfx`) e UI (`thermometer_ui`).
 - Integração completa no app (botão + visor + reducer para exibição).
 - Bring-up em hardware real.
 - Proteção contra leitura inválida/sentinel do BMP280 (`0x80000`).
@@ -36,16 +36,16 @@ Não existe `components/display_gfx` no repositório.
 
 Referência: `docs/architecture.md`, seções 2, 4, 5.2 e 9 (etapas 6-7).
 
-## 3. Botão — `components/button_input` (pendente)
+## 3. Botão — `components/button_input` (concluído, integração pendente)
 
-Não existe `components/button_input` no repositório.
+Implementado em `components/button_input` (blueprint: `docs/button_input_blueprint.md`), com testes de host.
 
-- [ ] Implementar `ButtonClickDetector` (FSM pura de debounce e clique) com TDD host.
-- [ ] Implementar `GpioButtonInput` (adaptador `IGpioHAL` + `ITimerHAL`), polling sem ISR.
-- [ ] Config: active-low para GND, pull-up interno, GPIO default 10, debounce 10-20 ms.
-- [ ] Expor interface `IButtonInput` e mock exportável em `include/mocks/`.
-- [ ] Tratar eventos `NONE`, `SHORT_PRESS`, `LONG_PRESS` (sem double-click na v1).
-- [ ] Testes host da FSM e do adaptador com mocks.
+- [x] Implementar `ButtonClickDetector` (FSM pura de debounce e clique) com TDD host.
+- [x] Implementar `GpioButtonInput` (adaptador `IGpioHAL`; tempo injetado por `poll(now_ms)`), polling sem ISR.
+- [x] Config: active-low para GND, pull-up interno, GPIO default 10, debounce 10-20 ms.
+- [x] Expor interface `IButtonInput` e mock exportável em `include/mocks/`.
+- [x] Tratar eventos `NONE`, `SHORT_PRESS`, `LONG_PRESS` (sem double-click na v1).
+- [x] Testes host da FSM e do adaptador com mocks.
 
 Referência: `docs/architecture.md`, seções 2, 4 e 9 (etapa 8).
 
@@ -122,7 +122,7 @@ Referência: `docs/architecture.md`, seções 2 e 9 (etapa 14).
 ## 9. Ordem sugerida
 
 1. `display_gfx` (portar + build target + testes host).
-2. `button_input` (TDD host).
+2. ~~`button_input` (TDD host).~~ (concluído)
 3. `thermometer_ui` (TDD host + build target).
 4. Integração no `ThermometerApp`/`CompositionRoot` (botão + render + dirty flag).
 5. Integrar `PressureReducer` na exibição.

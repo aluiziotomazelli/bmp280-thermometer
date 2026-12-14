@@ -334,7 +334,7 @@ Testes de host usam o modelo do `battery_monitor`: projeto ESP-IDF com target Li
 5. [feito] Adicionar `components/bmp280/test_apps/test_build` para validar o link do componente no target.
 6. [pendente] Portar `display_gfx` para `components/display_gfx` e ajustar o CMake.
 7. [pendente] Validar os host tests existentes do `display_gfx` no v6.0.2.
-8. [pendente] Implementar `button_input` com TDD (polling, sem ISR).
+8. [feito] Implementar `button_input` com TDD (polling, sem ISR, `poll(now_ms)`).
 9. [pendente] Implementar `thermometer_ui` com TDD.
 10. [feito] Adicionar `IHalNvs`/`HalNvs` e a partição NVS do histórico.
 11. [feito] Implementar `thermometer_app` com TDD, incluindo `RollingExtremes`, `HistoryAggregator` (24 h/7 d/30 d/1 ano) e `NvsHistoryStore`.
@@ -369,7 +369,7 @@ Testes de host usam o modelo do `battery_monitor`: projeto ESP-IDF com target Li
 1. [feito] Implementar `bmp280` conforme `docs/bmp280_blueprint.md`.
 2. [feito] Validar o link do componente no target com `components/bmp280/test_apps/test_build`.
 3. [pendente] Portar `display_gfx` e validar os host tests no v6.0.2.
-4. [pendente] Implementar `button_input` com polling e FSM.
+4. [feito] Implementar `button_input` com polling e FSM.
 5. [pendente] Implementar `thermometer_ui` (modos, formatação inteira, renderers).
 6. [feito] Implementar o histórico por período (`docs/history_blueprint.md`).
 7. [feito] Adicionar `IHalNvs`/`HalNvs`, partição de 256 KiB e `NvsHistoryStore`.
