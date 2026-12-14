@@ -4,6 +4,7 @@ list(APPEND EXTRA_COMPONENT_DIRS
     "../gtest"
     "../../components/idf_hals"
     "../../components/bmp280"
+    "../../components/button_input"
     "../../components/thermometer_app"
 )
 
@@ -12,6 +13,7 @@ set(COMPONENTS
     "gtest"
     "idf_hals"
     "bmp280"
+    "button_input"
     "thermometer_app"
 )
 

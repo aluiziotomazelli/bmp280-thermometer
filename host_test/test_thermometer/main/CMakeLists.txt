@@ -15,12 +15,15 @@ idf_component_register(
         "test_nvs_history_store.cpp"
         "test_pressure_reducer.cpp"
         "test_thermometer_app.cpp"
+        "test_button_click_detector.cpp"
+        "test_gpio_button_input.cpp"
     INCLUDE_DIRS
         "."
     REQUIRES
         gtest
         idf_hals
         bmp280
+        button_input
         thermometer_app
         WHOLE_ARCHIVE
 )
