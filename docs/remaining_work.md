@@ -33,6 +33,7 @@ Não existe `components/display_gfx` no repositório.
 - [ ] Validar/portar os testes de host existentes do `display_gfx`.
 - [ ] Validar build no target (ESP32-C3).
 - [ ] Confirmar I2C compartilhado com o BMP280 (bus único, sem criar/remover devices em runtime).
+- [ ] Hardening (baixo risco; init tende a ser única no `CompositionRoot`): em `HalDisplaySsd1306::init()`, guardar `initialized_` cedo/retornar `ESP_OK` se já inicializado; em qualquer falha após criar `io_handle_`/`panel_handle_`, chamar `esp_lcd_panel_del`/`esp_lcd_panel_io_del` conforme o caso e zerar ponteiros (evita leak/reuso parcial em retry na mesma instância).
 
 Referência: `docs/architecture.md`, seções 2, 4, 5.2 e 9 (etapas 6-7).
 
