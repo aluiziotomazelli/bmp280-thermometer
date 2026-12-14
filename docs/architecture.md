@@ -210,7 +210,7 @@ bmp280-thermometer/
 
 ### 5.1 Subconjunto copiado
 
-Status: o subconjunto original foi portado do `smart-farm-hub/components/idf_hals` para `components/idf_hals` e validado no host (Linux) e no target (ESP32-C3). O HAL de NVS, o `NvsHistoryStore` e a integração de amostragem/histórico no `ThermometerApp`/`CompositionRoot` têm implementação e testes de host; UI/botão e teste on-target estão pendentes.
+Status: o subconjunto original foi portado do `smart-farm-hub/components/idf_hals` para `components/idf_hals` e validado no host (Linux) e no target (ESP32-C3). O HAL de NVS, o `NvsHistoryStore` e a integração de amostragem/histórico/UI/botão/display no `ThermometerApp`/`CompositionRoot` têm implementação e testes de host; resta o bring-up/validação em hardware real.
 
 Itens presentes:
 
@@ -275,11 +275,12 @@ Ciclo da tarefa cooperativa (20 ms):
 
 1. Ler o botão com a FSM (`IButtonInput::poll(now_ms)`).
 2. Em `SHORT_PRESS`, avançar o modo e marcar dirty.
-3. Quando `now_ms - last_sample_ms >= sample_period_ms` (default 5 s), ler o BMP280 e atualizar `MeasurementView`.
-4. Agregar a amostra nos anéis de 1 min, 1 h e 1 dia do `HistoryAggregator`.
-5. Ao finalizar um bucket, persistir apenas esse bucket via `IHistoryStore` (NVS).
-6. Se dirty, renderizar e fazer flush.
-7. `task_delay(20 ms)`.
+3. Quando `now_ms - last_sample_ms >= sample_period_ms` (default 5 s), ler o BMP280 e atualizar o histórico (pressão de estação). Leituras I2C inválidas/corrompidas são rejeitadas pelo `Bmp280Sensor` (sentinel `0x80000` e faixa plausível).
+4. Atualizar `MeasurementView` com validade separada: temperatura sempre que houver amostra válida; pressão de exibição (nível do mar) apenas quando a conversão via `PressureReducer` for válida. Histórico/NVS permanece em pressão de estação.
+5. Agregar a amostra nos anéis de 1 min, 1 h e 1 dia do `HistoryAggregator`.
+6. Ao finalizar um bucket, persistir apenas esse bucket via `IHistoryStore` (NVS).
+7. Se dirty e respeitado o intervalo mínimo, renderizar e fazer flush.
+8. `task_delay(20 ms)`.
 
 O `ThermometerApp` é o único dono do I2C, do GPIO e do display. Não há mutex na v1.
 
@@ -288,7 +289,7 @@ O `ThermometerApp` é o único dono do I2C, do GPIO e do display. Não há mutex
 | Contrato | Semântica |
 | :--- | :--- |
 | `IBmp280Sensor::init()` | Lê chip ID, faz soft reset, lê calibração e configura o sensor |
-| `IBmp280Sensor::read(Bmp280Sample&)` | Lê 6 bytes de dados e compensa |
+| `IBmp280Sensor::read(Bmp280Sample&)` | Lê 6 bytes de dados, compensa e rejeita leitura inválida/sentinel (`ESP_ERR_INVALID_RESPONSE`); não sobrescreve `out` em erro |
 | `Bmp280Sample` | `temperature_centi_c` (`int32_t`) e `pressure_pa` (`int32_t`) |
 | `Bmp280Config` | Endereço, oversampling, filtro, standby e modo; default 0x76, normal |
 | `SamplingConfig` | `sample_period_ms` (default 5000) |
@@ -302,7 +303,7 @@ O `ThermometerApp` é o único dono do I2C, do GPIO e do display. Não há mutex
 | `IHalNvs` | Acesso a partição/namespace NVS; usado apenas pelo `NvsHistoryStore` |
 | `IButtonInput::poll(now_ms)` | Retorna `NONE`, `SHORT_PRESS` ou `LONG_PRESS` |
 | `ScreenMode` | `TEMPERATURE`, `PRESSURE`, `COMBINED` |
-| `MeasurementView` | `valid`, `temperature_centi_c`, `pressure_pa` |
+| `MeasurementView` | `temperature_valid`, `temperature_centi_c`, `pressure_valid`, `sea_level_pressure_pa` (pressão de exibição em nível do mar) |
 | `MeasurementFormatter` | Formata °C e hPa sem `float` |
 | `IScreenRenderer::render(view, gfx)` | Desenha o layout do modo |
 | `ScreenPresenter::present(mode, view)` | Limpa, seleciona renderer e faz flush |
@@ -314,7 +315,7 @@ O `ThermometerApp` é o único dono do I2C, do GPIO e do display. Não há mutex
 | Tipo | Como executar | Cobertura |
 | :--- | :--- | :--- |
 | Lógica pura | `idf.py -C host_test/test_thermometer build` | Calibração, compensação, formatação, FSM do botão, ciclagem de modos |
-| Sensor BMP280 | Target Linux + `MockI2cHAL` + `MockSysRomHAL` | Init, chip ID, NACK, calibração, leitura de 6 bytes |
+| Sensor BMP280 | Target Linux + `MockI2cHAL` + `MockSysRomHAL` | Init, chip ID, NACK, calibração, leitura de 6 bytes, rejeição de sentinel/faixa inválida |
 | Oráculo Bosch (opcional) | Host test com `bmp280.c` e barramento falso | Diferencial da compensação inteira |
 | Renderização | Target Linux + `FramebufferGraphicsContext` + `HalDisplaySsd1306` dummy | Inspeção de `get_buffer()` para textos, linhas e posições |
 | App | Target Linux + mocks de sensor, botão, timer e FreeRTOS | Cadência, troca de modo, dirty flag, estado inválido |
@@ -332,14 +333,14 @@ Testes de host usam o modelo do `battery_monitor`: projeto ESP-IDF com target Li
 3. [feito] Criar os mocks e validar o build Linux e o build target.
 4. [feito] Implementar `bmp280` puro e I2C com TDD, conforme `docs/bmp280_blueprint.md`.
 5. [feito] Adicionar `components/bmp280/test_apps/test_build` para validar o link do componente no target.
-6. [pendente] Portar `display_gfx` para `components/display_gfx` e ajustar o CMake.
-7. [pendente] Validar os host tests existentes do `display_gfx` no v6.0.2.
+6. [feito] Portar `display_gfx` para `components/display_gfx` e ajustar o CMake.
+7. [feito] Validar os host tests existentes do `display_gfx` no v6.0.2.
 8. [feito] Implementar `button_input` com TDD (polling, sem ISR, `poll(now_ms)`).
-9. [pendente] Implementar `thermometer_ui` com TDD.
+9. [feito] Implementar `thermometer_ui` com TDD (domínio + render/presenter/controller).
 10. [feito] Adicionar `IHalNvs`/`HalNvs` e a partição NVS do histórico.
 11. [feito] Implementar `thermometer_app` com TDD, incluindo `RollingExtremes`, `HistoryAggregator` (24 h/7 d/30 d/1 ano) e `NvsHistoryStore`.
-12. [parcial] Criar `main`, `CompositionRoot` e `app_main` com amostragem e histórico; UI/botão pendentes.
-13. [parcial] Validar o build de target do app atual; app completo pendente.
+12. [feito] Integrar `main`, `CompositionRoot` e `app_main` (sensor + histórico + UI + botão + display + reducer).
+13. [feito] Validar build host e build target (ESP32-C3) do app integrado.
 14. [pendente] Fazer o bring-up com hardware real.
 
 ## 10. Riscos e atenções
@@ -358,7 +359,7 @@ Testes de host usam o modelo do `battery_monitor`: projeto ESP-IDF com target Li
 | Memória do histórico | Buckets compactos: 24 h + 30 d + 1 ano ≈ 30 KiB; nunca amostras cruas |
 | Desgaste da NVS | Persistir um bucket finalizado por gravação; não regravar o anel inteiro; partição dedicada ≥256 KiB |
 | Queda de energia | Perde no máximo o bucket corrente (≤1 min); buckets finalizados já estão na NVS |
-| Leitura inválida/sentinel do BMP280 (adendo, pendente) | Rejeitar ADC bruto `0x80000` (temperatura/pressão) como leitura inválida e aplicar clamp de faixa física plausível (ex.: -40,00..85,00 °C, 300..1100 hPa) antes de atualizar UI/histórico. Erros de I2C já são propagados e descartados; o caminho atual é inteiro (sem NaN), mas uma leitura "bem-sucedida" com valor corrompido/sentinel ainda pode contaminar mínimos/máximos. Não implementar agora. |
+| Leitura inválida/sentinel do BMP280 | Implementado: `Bmp280Sensor` rejeita ADC bruto `0x80000` (temperatura/pressão) e faixa plausível (-40,00..85,00 °C, 300..1100 hPa) antes de expor a amostra; `ThermometerApp` descarta erro e não atualiza UI/histórico. |
 | Tempo desligado | Sem RTC/SNTP, as janelas são "últimos N buckets gravados"; o intervalo desligado não entra |
 | VDDIO do BMP280 desligado com I2C em alto | Nunca desenergizar com pull-ups ativos; usar soft reset (ver seção 12) |
 | OLED alimentado por GPIO | Corrente típica 12-20 mA e pico ~27 mA; usar load switch, não GPIO direto (ver seção 12) |
@@ -368,14 +369,14 @@ Testes de host usam o modelo do `battery_monitor`: projeto ESP-IDF com target Li
 
 1. [feito] Implementar `bmp280` conforme `docs/bmp280_blueprint.md`.
 2. [feito] Validar o link do componente no target com `components/bmp280/test_apps/test_build`.
-3. [pendente] Portar `display_gfx` e validar os host tests no v6.0.2.
+3. [feito] Portar `display_gfx` e validar os host tests no v6.0.2.
 4. [feito] Implementar `button_input` com polling e FSM.
-5. [pendente] Implementar `thermometer_ui` (modos, formatação inteira, renderers).
+5. [feito] Implementar `thermometer_ui` (modos, formatação inteira, renderers, presenter/controller).
 6. [feito] Implementar o histórico por período (`docs/history_blueprint.md`).
 7. [feito] Adicionar `IHalNvs`/`HalNvs`, partição de 256 KiB e `NvsHistoryStore`.
-8. [parcial] Implementar `thermometer_app` com `SamplingConfig` e integração do histórico.
-9. [parcial] Criar `CompositionRoot` e `app_main` com sensor/histórico; UI/botão pendentes.
-10. [pendente] Medir o consumo real dos módulos no bring-up e decidir se há necessidade de load switch.
+8. [feito] Implementar `thermometer_app` com `SamplingConfig` e integração do histórico.
+9. [feito] Integrar `CompositionRoot` e `app_main` (sensor + histórico + UI + botão + display + reducer).
+10. [pendente] Bring-up real no hardware: validar GPIO8/9, endereços I2C (0x76/0x77, 0x3C), power-cycle completo e medir consumo/stack.
 
 ## 12. Consumo e energização dos módulos
 
