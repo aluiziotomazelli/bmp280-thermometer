@@ -22,6 +22,11 @@ idf_component_register(
         "test_display_gfx_interfaces.cpp"
         "test_screen_mode_cycler.cpp"
         "test_measurement_formatter.cpp"
+        "test_ui_controller.cpp"
+        "test_screen_presenter.cpp"
+        "test_temperature_screen_renderer.cpp"
+        "test_pressure_screen_renderer.cpp"
+        "test_combined_screen_renderer.cpp"
     INCLUDE_DIRS
         "."
     REQUIRES
