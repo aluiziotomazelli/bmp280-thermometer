@@ -6,6 +6,7 @@ list(APPEND EXTRA_COMPONENT_DIRS
     "../../components/bmp280"
     "../../components/button_input"
     "../../components/display_gfx"
+    "../../components/thermometer_ui"
     "../../components/thermometer_app"
 )
 
@@ -16,6 +17,7 @@ set(COMPONENTS
     "bmp280"
     "button_input"
     "display_gfx"
+    "thermometer_ui"
     "thermometer_app"
 )
 

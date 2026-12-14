@@ -20,6 +20,8 @@ idf_component_register(
         "test_framebuffer_graphics_context.cpp"
         "test_hal_display_ssd1306.cpp"
         "test_display_gfx_interfaces.cpp"
+        "test_screen_mode_cycler.cpp"
+        "test_measurement_formatter.cpp"
     INCLUDE_DIRS
         "."
     REQUIRES
@@ -28,6 +30,7 @@ idf_component_register(
         bmp280
         button_input
         display_gfx
+        thermometer_ui
         thermometer_app
         WHOLE_ARCHIVE
 )
