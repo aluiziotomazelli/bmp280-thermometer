@@ -8,7 +8,7 @@ Firmware independente para ESP32-C3 com:
 - Display OLED SSD1306 128x64 via I2C.
 - Botão mecânico para alternar entre três telas: temperatura, pressão e combinada.
 - Histórico rolante de mín/máx (24 h, 7 d, 30 d, 1 ano) persistido em NVS.
-- ESP-IDF v6.0.2 em `/home/german/esp/esp-idf-v6.0.2`.
+- ESP-IDF v6.0.2 em `~/esp/esp-idf-v6.0.2`.
 - Sem submódulos: as HALs e o `display_gfx` são copiados para `components/` e mantidos neste repositório.
 
 O objetivo é manter o domínio testável em host, isolar todo acesso a hardware e permitir bring-up incremental.

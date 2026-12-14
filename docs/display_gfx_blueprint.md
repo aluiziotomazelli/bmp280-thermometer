@@ -22,7 +22,7 @@ Não há lógica de tela de termômetro aqui: `thermometer_ui` consome
 
 ## 2. Origem (smart-farm-hub) e escopo do porte
 
-Fonte: `/home/german/dev/workspaces/smart-farm/smart-farm-hub/components/display_gfx`.
+Fonte: `~/dev/workspaces/smart-farm/smart-farm-hub/components/display_gfx`.
 
 | Item no origem | Ação |
 | :--- | :--- |
