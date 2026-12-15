@@ -1,0 +1,38 @@
+# .github/workflows/build.yml
+name: ESP-IDF Build
+
+on:
+  push:
+    branches: [ main, dev ]
+  pull_request:
+    branches: [ main, dev ]
+
+jobs:
+  build_firmware:
+    name: Build Firmware (ESP32-C3)
+    runs-on: ubuntu-latest
+    container: espressif/idf:v6.0.2
+    env:
+      CCACHE_DIR: ${{ github.workspace }}/.ccache
+      IDF_CCACHE_ENABLE: 1
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Cache for ccache
+        uses: actions/cache@v4
+        with:
+          path: .ccache
+          key: ${{ runner.os }}-ccache-esp32c3-${{ github.ref_name }}-${{ github.sha }}
+          restore-keys: |
+            ${{ runner.os }}-ccache-esp32c3-${{ github.ref_name }}-
+            ${{ runner.os }}-ccache-esp32c3-
+            ${{ runner.os }}-ccache-
+
+      - name: Build Firmware
+        shell: bash
+        run: |
+          . $IDF_PATH/export.sh
+          mkdir -p .ccache
+          idf.py build

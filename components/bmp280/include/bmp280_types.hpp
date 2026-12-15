@@ -67,4 +67,9 @@ struct Bmp280Sample
     int32_t pressure_pa{0};
 };
 
+constexpr int32_t BMP280_TEMPERATURE_MIN_CENTI_C = -4000;
+constexpr int32_t BMP280_TEMPERATURE_MAX_CENTI_C = 8500;
+constexpr int32_t BMP280_PRESSURE_MIN_PA = 30000;
+constexpr int32_t BMP280_PRESSURE_MAX_PA = 110000;
+
 } // namespace bmp280

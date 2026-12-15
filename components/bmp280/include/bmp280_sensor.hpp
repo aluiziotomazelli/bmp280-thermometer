@@ -32,6 +32,8 @@ private:
 
     esp_err_t read_registers(uint8_t reg, uint8_t* data, size_t length);
     esp_err_t write_register(uint8_t reg, uint8_t value);
+    static bool is_raw_sentinel(const Bmp280RawSample& raw);
+    static bool is_sample_plausible(const Bmp280Sample& sample);
 
     idf_hals::II2cHAL& i2c_;
     idf_hals::ISysRomHAL& delay_;

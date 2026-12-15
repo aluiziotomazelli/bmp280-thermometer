@@ -6,7 +6,7 @@
 | :--- | :--- |
 | Projeto | `bmp280-thermometer` |
 | Target | ESP32-C3 |
-| ESP-IDF | v6.0.2 (`/home/german/esp/esp-idf-v6.0.2`) |
+| ESP-IDF | v6.0.2 (`~/esp/esp-idf-v6.0.2`) |
 | Componente | `components/bmp280` |
 | Depende de | `components/idf_hals` (`II2cHAL`, `ISysRomHAL`) |
 | Status | Blueprint aprovado para TDD |

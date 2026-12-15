@@ -180,3 +180,148 @@ TEST_F(Bmp280SensorTest, ReadPropagatesTimeout)
     bmp280::Bmp280Sample sample;
     EXPECT_EQ(sensor_->read(sample), ESP_ERR_TIMEOUT);
 }
+
+TEST_F(Bmp280SensorTest, ReadRejectsTemperatureRawSentinel)
+{
+    EXPECT_CALL(delay_, delay_us(config_.reset_delay_us)).Times(1);
+    ASSERT_EQ(sensor_->init(), ESP_OK);
+
+    const uint8_t raw[bmp280::reg::RAW_DATA_LENGTH] = {0x65, 0x5A, 0xC0, 0x80, 0x00, 0x00};
+    ON_CALL(i2c_, master_transmit_receive(_, _, _, _, _, _))
+        .WillByDefault(Invoke([this, &raw](
+                                  i2c_master_dev_handle_t,
+                                  const uint8_t* write_buffer,
+                                  size_t write_size,
+                                  uint8_t* read_buffer,
+                                  size_t read_size,
+                                  int) {
+            if (write_buffer == nullptr || write_size != 1) {
+                return ESP_ERR_INVALID_ARG;
+            }
+            const uint8_t register_address = write_buffer[0];
+            if (register_address == bmp280::reg::CHIP_ID && read_size == 1) {
+                read_buffer[0] = chip_id_;
+                return ESP_OK;
+            }
+            if (register_address == bmp280::reg::CALIBRATION && read_size == bmp280::reg::CALIBRATION_LENGTH) {
+                std::memcpy(read_buffer, calibration_, sizeof(calibration_));
+                return ESP_OK;
+            }
+            if (register_address == bmp280::reg::DATA && read_size == bmp280::reg::RAW_DATA_LENGTH) {
+                std::memcpy(read_buffer, raw, sizeof(raw));
+                return ESP_OK;
+            }
+            return ESP_ERR_INVALID_ARG;
+        }));
+
+    bmp280::Bmp280Sample sample{};
+    sample.temperature_centi_c = 123;
+    sample.pressure_pa = 456;
+    EXPECT_EQ(sensor_->read(sample), ESP_ERR_INVALID_RESPONSE);
+    EXPECT_EQ(sample.temperature_centi_c, 123);
+    EXPECT_EQ(sample.pressure_pa, 456);
+}
+
+TEST_F(Bmp280SensorTest, ReadRejectsPressureRawSentinel)
+{
+    EXPECT_CALL(delay_, delay_us(config_.reset_delay_us)).Times(1);
+    ASSERT_EQ(sensor_->init(), ESP_OK);
+
+    const uint8_t raw[bmp280::reg::RAW_DATA_LENGTH] = {0x80, 0x00, 0x00, 0x7E, 0xED, 0x00};
+    ON_CALL(i2c_, master_transmit_receive(_, _, _, _, _, _))
+        .WillByDefault(Invoke([this, &raw](
+                                  i2c_master_dev_handle_t,
+                                  const uint8_t* write_buffer,
+                                  size_t write_size,
+                                  uint8_t* read_buffer,
+                                  size_t read_size,
+                                  int) {
+            const uint8_t register_address = write_buffer[0];
+            if (register_address == bmp280::reg::CHIP_ID && read_size == 1) {
+                read_buffer[0] = chip_id_;
+                return ESP_OK;
+            }
+            if (register_address == bmp280::reg::CALIBRATION && read_size == bmp280::reg::CALIBRATION_LENGTH) {
+                std::memcpy(read_buffer, calibration_, sizeof(calibration_));
+                return ESP_OK;
+            }
+            if (register_address == bmp280::reg::DATA && read_size == bmp280::reg::RAW_DATA_LENGTH) {
+                std::memcpy(read_buffer, raw, sizeof(raw));
+                return ESP_OK;
+            }
+            return ESP_ERR_INVALID_ARG;
+        }));
+
+    bmp280::Bmp280Sample sample{};
+    EXPECT_EQ(sensor_->read(sample), ESP_ERR_INVALID_RESPONSE);
+}
+
+TEST_F(Bmp280SensorTest, ReadRejectsOutOfRangeTemperature)
+{
+    EXPECT_CALL(delay_, delay_us(config_.reset_delay_us)).Times(1);
+    ASSERT_EQ(sensor_->init(), ESP_OK);
+
+    // ADC temp 0xAEBB0 => ~86.00 C (above 85.00 C). Pressure uses golden raw.
+    const uint8_t raw[bmp280::reg::RAW_DATA_LENGTH] = {0x65, 0x5A, 0xC0, 0xAE, 0xBB, 0x00};
+    ON_CALL(i2c_, master_transmit_receive(_, _, _, _, _, _))
+        .WillByDefault(Invoke([this, &raw](
+                                  i2c_master_dev_handle_t,
+                                  const uint8_t* write_buffer,
+                                  size_t write_size,
+                                  uint8_t* read_buffer,
+                                  size_t read_size,
+                                  int) {
+            const uint8_t register_address = write_buffer[0];
+            if (register_address == bmp280::reg::CHIP_ID && read_size == 1) {
+                read_buffer[0] = chip_id_;
+                return ESP_OK;
+            }
+            if (register_address == bmp280::reg::CALIBRATION && read_size == bmp280::reg::CALIBRATION_LENGTH) {
+                std::memcpy(read_buffer, calibration_, sizeof(calibration_));
+                return ESP_OK;
+            }
+            if (register_address == bmp280::reg::DATA && read_size == bmp280::reg::RAW_DATA_LENGTH) {
+                std::memcpy(read_buffer, raw, sizeof(raw));
+                return ESP_OK;
+            }
+            return ESP_ERR_INVALID_ARG;
+        }));
+
+    bmp280::Bmp280Sample sample{};
+    EXPECT_EQ(sensor_->read(sample), ESP_ERR_INVALID_RESPONSE);
+}
+
+TEST_F(Bmp280SensorTest, ReadRejectsOutOfRangePressure)
+{
+    EXPECT_CALL(delay_, delay_us(config_.reset_delay_us)).Times(1);
+    ASSERT_EQ(sensor_->init(), ESP_OK);
+
+    // ADC pressure 0x00000 => ~173199 Pa (above 110000 Pa). Temperature uses golden raw.
+    const uint8_t raw[bmp280::reg::RAW_DATA_LENGTH] = {0x00, 0x00, 0x00, 0x7E, 0xED, 0x00};
+    ON_CALL(i2c_, master_transmit_receive(_, _, _, _, _, _))
+        .WillByDefault(Invoke([this, &raw](
+                                  i2c_master_dev_handle_t,
+                                  const uint8_t* write_buffer,
+                                  size_t write_size,
+                                  uint8_t* read_buffer,
+                                  size_t read_size,
+                                  int) {
+            const uint8_t register_address = write_buffer[0];
+            if (register_address == bmp280::reg::CHIP_ID && read_size == 1) {
+                read_buffer[0] = chip_id_;
+                return ESP_OK;
+            }
+            if (register_address == bmp280::reg::CALIBRATION && read_size == bmp280::reg::CALIBRATION_LENGTH) {
+                std::memcpy(read_buffer, calibration_, sizeof(calibration_));
+                return ESP_OK;
+            }
+            if (register_address == bmp280::reg::DATA && read_size == bmp280::reg::RAW_DATA_LENGTH) {
+                std::memcpy(read_buffer, raw, sizeof(raw));
+                return ESP_OK;
+            }
+            return ESP_ERR_INVALID_ARG;
+        }));
+
+    bmp280::Bmp280Sample sample{};
+    EXPECT_EQ(sensor_->read(sample), ESP_ERR_INVALID_RESPONSE);
+}
