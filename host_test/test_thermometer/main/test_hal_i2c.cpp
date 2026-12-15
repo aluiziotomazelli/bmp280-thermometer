@@ -16,7 +16,19 @@ using ::testing::Return;
 TEST(HalI2c, ReturnsNotSupportedOnLinux)
 {
     I2cHAL i2c;
-    EXPECT_EQ(i2c.master_probe(nullptr, 0x76, 100), ESP_ERR_NOT_SUPPORTED);
+    i2c_master_bus_handle_t bus = nullptr;
+    i2c_master_dev_handle_t dev = nullptr;
+    uint8_t tx[1] = {0};
+    uint8_t rx[1] = {0};
+
+    EXPECT_EQ(i2c.new_master_bus(nullptr, &bus), ESP_ERR_NOT_SUPPORTED);
+    EXPECT_EQ(i2c.master_bus_add_device(bus, nullptr, &dev), ESP_ERR_NOT_SUPPORTED);
+    EXPECT_EQ(i2c.master_probe(bus, 0x76, 100), ESP_ERR_NOT_SUPPORTED);
+    EXPECT_EQ(i2c.master_bus_reset(bus), ESP_ERR_NOT_SUPPORTED);
+    EXPECT_EQ(i2c.master_transmit(dev, tx, sizeof(tx), 100), ESP_ERR_NOT_SUPPORTED);
+    EXPECT_EQ(i2c.master_transmit_receive(dev, tx, sizeof(tx), rx, sizeof(rx), 100), ESP_ERR_NOT_SUPPORTED);
+    EXPECT_EQ(i2c.master_bus_rm_device(dev), ESP_ERR_NOT_SUPPORTED);
+    EXPECT_EQ(i2c.del_master_bus(bus), ESP_ERR_NOT_SUPPORTED);
 }
 
 TEST(MockHalI2c, ForwardsCalls)

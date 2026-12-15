@@ -82,6 +82,11 @@ TEST_F(FramebufferGraphicsContextTest, DrawRectAndFillRect)
     gfx.clear(0);
     gfx.fill_rect(5, 5, 10, 10, 1);
     EXPECT_EQ(gfx.get_pixel(7, 7), 1); // Interior is filled
+
+    gfx.clear(0);
+    gfx.draw_rect(5, 5, 0, 10, 1);
+    gfx.fill_rect(5, 5, 10, 0, 1);
+    EXPECT_EQ(gfx.get_pixel(5, 5), 0);
 }
 
 TEST_F(FramebufferGraphicsContextTest, CenteredRectHelpers)
@@ -102,6 +107,12 @@ TEST_F(FramebufferGraphicsContextTest, CenteredRectHelpers)
     EXPECT_EQ(gfx.get_pixel(50, 20), 1);
     EXPECT_EQ(gfx.get_pixel(69, 20), 1);
     EXPECT_EQ(gfx.get_pixel(70, 20), 0);
+
+    gfx.clear(0);
+    gfx.draw_rect_centered(30, 20, 5, 1);
+    EXPECT_EQ(gfx.get_pixel(54, 30), 1);
+    EXPECT_EQ(gfx.get_pixel(55, 31), 0);
+    EXPECT_EQ(gfx.get_pixel(73, 30), 1);
 }
 
 TEST_F(FramebufferGraphicsContextTest, ClearScreen)
@@ -144,10 +155,18 @@ TEST_F(FramebufferGraphicsContextTest, RotationDimensionsAndPixelMapping)
     gfx.set_rotation(Rotation::ROTATION_180);
     EXPECT_EQ(gfx.get_width(), 128);
     EXPECT_EQ(gfx.get_height(), 64);
+    gfx.clear(0);
+    gfx.set_pixel(0, 0, 1);
+    EXPECT_EQ(gfx.get_pixel(0, 0), 1);
+    EXPECT_EQ(gfx.get_pixel(1, 0), 0);
 
     gfx.set_rotation(Rotation::ROTATION_270);
     EXPECT_EQ(gfx.get_width(), 64);
     EXPECT_EQ(gfx.get_height(), 128);
+    gfx.clear(0);
+    gfx.set_pixel(0, 0, 1);
+    EXPECT_EQ(gfx.get_pixel(0, 0), 1);
+    EXPECT_EQ(gfx.get_pixel(0, 1), 0);
 }
 
 TEST_F(FramebufferGraphicsContextTest, FontSelectionAndStringWidth)
@@ -165,6 +184,11 @@ TEST_F(FramebufferGraphicsContextTest, FontSelectionAndStringWidth)
 
     // Explicit font argument override
     EXPECT_EQ(gfx.get_string_width("TEST", &font5x7), 24);
+
+    gfx.set_font(nullptr);
+    EXPECT_EQ(gfx.get_font(), &font8x12);
+    EXPECT_EQ(gfx.get_string_width(nullptr), 0);
+    EXPECT_EQ(gfx.get_string_width(""), 0);
 }
 
 TEST_F(FramebufferGraphicsContextTest, Font14x22NumAndPermilleSupport)
@@ -221,4 +245,30 @@ TEST_F(FramebufferGraphicsContextTest, DrawBitmap)
             EXPECT_EQ(gfx.get_pixel(i - 1, i), 0);
         }
     }
+}
+
+TEST_F(FramebufferGraphicsContextTest, DrawStringNullAndUnsupportedCharAndCircleNoop)
+{
+    FramebufferGraphicsContext gfx(mock_display, 128, 64);
+
+    gfx.draw_string(0, 0, nullptr, 1);
+    gfx.draw_circle(10, 10, 5, 1);
+
+    gfx.clear(0);
+    gfx.draw_char(0, 0, static_cast<char>(1), 1, &font5x7, false); // out of range -> '?'
+    FramebufferGraphicsContext ref(mock_display, 128, 64);
+    ref.draw_char(0, 0, '?', 1, &font5x7, false);
+
+    bool same = true;
+    for (size_t i = 0; i < gfx.get_buffer_size(); ++i) {
+        if (gfx.get_buffer()[i] != ref.get_buffer()[i]) {
+            same = false;
+            break;
+        }
+    }
+    EXPECT_TRUE(same);
+
+    // null/empty string paths
+    gfx.draw_string_centered(0, nullptr, 1);
+    gfx.draw_bitmap(0, 0, nullptr, 8, 8, 1);
 }
